@@ -161,6 +161,7 @@ instructions,title,"Title of the plugin (not displayed: the title of a blocking 
 instructions,taskplacement,Task location in a 3x2 canvas,"`topleft`, `topmid`, `topright`, `bottomleft`, `bottommid`, `bottomright`, `fullscreen`",fullscreen
 instructions,taskupdatetime,Delay between plugin updates (ms),(positive integer),15
 instructions,filename,"Name of the instructions file to use, in includes/instructions (may include a subfolder, e.g. guided_tour_en/full.txt)",(string),(empty)
+instructions,audiofilename,"Optional WAV file in includes/instructions, played once when the instructions open and stopped when they close. Set to none to clear. Audio is skipped during replay and headless runs.",(string),none
 instructions,response-text,String chain to prompt the subject to press a continuing key,(string),'Press SPACE to continue’
 instructions,response-key,Keyboard key to continue,"(keyboard key: pyglet key name, uppercase, e.g. `SPACE`, `ENTER`)",SPACE
 instructions,maxdurationsec,"Maximum displaying duration of each page (seconds, 0: no limit)",(positive integer),0

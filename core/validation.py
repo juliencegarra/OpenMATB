@@ -242,3 +242,12 @@ def is_available_text_file(x: str, folder: Any = None) -> ValidationResult:
         return x, None
     else:
         return None, _("should be available either in the Instruction or Questionnaire folder (not %s)") % x
+
+
+def is_available_audio_file(x: str, folder: Path) -> ValidationResult:
+    if x.casefold() == "none":
+        return None, None
+    path = folder / x
+    if path.suffix.lower() == ".wav" and path.is_file():
+        return x, None
+    return None, _("should be an available WAV file in the Instruction folder (not %s)") % x

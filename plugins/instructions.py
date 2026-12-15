@@ -4,10 +4,15 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
+from pathlib import Path
 from typing import Any
 
 from core import validation
+from core.audio import SequencePlayer, load_sound
+from core.constants import HEADLESS_MODE, REPLAY_MODE
 from core.constants import PATHS as P
+from core.error import get_errors
 from core.widgets import SimpleHTML
 from plugins.abstractplugin import BlockingPlugin
 
@@ -16,17 +21,62 @@ class Instructions(BlockingPlugin):
     def __init__(self) -> None:
         super().__init__()
 
-        self.folder: str = P["INSTRUCTIONS"]
+        self.folder: Path = P["INSTRUCTIONS"]
         # Its file is read in its folder: checked there (not in the folder of the other blocking plugin)
         self.validation_dict["filename"] = (validation.is_available_text_file, self.folder)
+        self.validation_dict["audiofilename"] = (validation.is_available_audio_file, self.folder)
         new_par: dict[str, Any] = dict(
             filename=None,
+            audiofilename=None,
             pointsize=0,
             maxdurationsec=0,
             response=dict(text=_("Press SPACE to continue"), key="SPACE"),
             allowkeypress=True,
         )
         self.parameters.update(new_par)
+        self._audio_player: SequencePlayer | None = None
+
+    def create_widgets(self) -> None:
+        super().create_widgets()
+        self._pending_audio = self.parameters.get("audiofilename") if not (HEADLESS_MODE or REPLAY_MODE) else None
+
+    def update(self, dt: float) -> None:
+        # The scheduler pauses the concurrent tasks after the first slide update.
+        had_visible_slide = self.current_slide is not None
+        super().update(dt)
+        if had_visible_slide and self.alive and not self.paused and self._pending_audio is not None:
+            filename, self._pending_audio = self._pending_audio, None
+            try:
+                sound = load_sound(self.folder / filename)
+                self._audio_player = SequencePlayer([sound])
+                self._audio_player.play()
+            except Exception as error:
+                self._delete_audio()
+                get_errors().add_error(_("Could not play instruction audio %s: %s") % (filename, error))
+
+    def pause(self) -> None:
+        super().pause()
+        if self._audio_player is not None:
+            self._audio_player.pause()
+
+    def resume(self) -> None:
+        super().resume()
+        if self._audio_player is not None and self._audio_player.source is not None:
+            self._audio_player.play()
+
+    def stop(self) -> None:
+        self._delete_audio()
+        super().stop()
+
+    def _delete_audio(self) -> None:
+        player, self._audio_player = self._audio_player, None
+        if player is not None:
+            try:
+                player.delete()
+            except Exception as error:
+                with suppress(Exception):
+                    player.pause()
+                get_errors().add_error(_("Could not stop instruction audio: %s") % error)
 
     def make_slide_graphs(self) -> None:
         super().make_slide_graphs()
