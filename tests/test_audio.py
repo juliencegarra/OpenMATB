@@ -148,14 +148,18 @@ class TestWaitForDecoding:
     def test_starts_only_once_decoded(self):
         source = SimpleNamespace(audio_buffer=None)
         sp, players, clock, patchers = self._make([source])
+        on_start = MagicMock()
+        sp = audio.SequencePlayer([source], sequential=True, on_start=on_start)
         try:
             sp.play()
+            on_start.assert_not_called()
             assert players == []
             clock.schedule_once.assert_called_once_with(sp._start_when_decoded, audio.DECODING_POLL_INTERVAL)
             source.audio_buffer = object()  # Decoded
             sp._start_when_decoded(0.01)
             assert players[-1].queue.call_args[0][0] is source
             players[-1].play.assert_called_once()
+            on_start.assert_called_once()
         finally:
             [p.stop() for p in patchers]
 

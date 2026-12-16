@@ -285,7 +285,7 @@ class Scenario:
                         # Remove potential blank spaces in the command argument
                         # (except is the eval_method is waiting for a string, like title, or a file name, which
                         # may contain spaces: only those around it are removed)
-                        if eval_method.__name__ == "is_available_text_file":
+                        if eval_method.__name__ in ("is_available_text_file", "is_available_audio_file"):
                             e.command[1] = e.command[1].strip()
                         elif eval_method.__name__ != "is_string":
                             e.command[1] = e.command[1].replace(" ", "")

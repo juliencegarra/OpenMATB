@@ -12,6 +12,7 @@ with a single gapless player; in the browser it chains one AudioPlayer per sound
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -57,9 +58,12 @@ def preload_sounds(folder: Path) -> None:
 class SequencePlayer:
     """Play a list of sounds one after the other. Exposes the subset of the Player API used by OpenMATB."""
 
-    def __init__(self, sources: list[Any], sequential: bool = IS_WEB) -> None:
+    def __init__(
+        self, sources: list[Any], sequential: bool = IS_WEB, *, on_start: Callable[[], None] | None = None
+    ) -> None:
         self._sources: list[Any] = list(sources)
         self._sequential: bool = sequential
+        self._on_start = on_start
         self._volume: float = 1.0
         self._pitch: float = 1.0  # The playback speed too (e.g. a replay played faster)
         self._index: int = 0  # Sequential mode: index of the sound being played
@@ -99,6 +103,8 @@ class SequencePlayer:
     def play(self) -> None:
         if not self._sequential:
             self._player.play()
+            if self._on_start is not None and self.source is not None:
+                self._on_start()
         elif not self._playing and self.source is not None:
             self._playing = True
             self._start_current()
@@ -128,7 +134,8 @@ class SequencePlayer:
         # Browser sounds are decoded asynchronously, and a sound played before the end of its decoding is
         # silently skipped (pyglet starts an empty buffer): wait for it (e.g. a prompt just after loading)
         self._decoding_wait += dt
-        if getattr(self.source, "audio_buffer", True) is None and self._decoding_wait < DECODING_TIMEOUT:
+        decoded = getattr(self.source, "audio_buffer", True) is not None
+        if not decoded and self._decoding_wait < DECODING_TIMEOUT:
             pyglet.clock.schedule_once(self._start_when_decoded, DECODING_POLL_INTERVAL)
             return
 
@@ -138,6 +145,8 @@ class SequencePlayer:
         self._player.push_handlers(on_player_eos=self._on_player_eos)
         self._player.queue(self.source)
         self._player.play()
+        if decoded and self._on_start is not None:
+            self._on_start()
 
     def _stop_current(self) -> None:
         pyglet.clock.unschedule(self._start_when_decoded)

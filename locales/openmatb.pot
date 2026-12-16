@@ -386,3 +386,17 @@ msgstr ""
 msgid "Session paused (pause dialog after the page was hidden)"
 msgstr ""
 
+#: core/validation.py
+#, python-format
+msgid "should be an available WAV file in the Instruction folder (not %s)"
+msgstr ""
+
+#: plugins/instructions.py
+#, python-format
+msgid "Could not play instruction audio %s: %s"
+msgstr ""
+
+#: plugins/instructions.py
+#, python-format
+msgid "Could not stop instruction audio: %s"
+msgstr ""

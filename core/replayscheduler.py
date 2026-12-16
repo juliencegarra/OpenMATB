@@ -453,6 +453,9 @@ class ReplayScheduler(Scheduler):
         player: Any = self._prompt_player()
         if player is not None:  # The prompt sound is paused with the replay
             player.pause()
+        instructions_player: Any = self._instruction_player()
+        if instructions_player is not None:
+            instructions_player.pause()
 
     def resume_playback(self) -> None:
         self.is_paused = False
@@ -461,6 +464,9 @@ class ReplayScheduler(Scheduler):
         radios: dict[Any, Any] = self.plugins["communications"].parameters["radios"] if player is not None else {}
         if any(radio["is_prompting"] for radio in radios.values()):  # Not a prompt that has ended
             player.play()
+        instructions_player: Any = self._instruction_player()
+        if instructions_player is not None and instructions_player.source is not None:
+            instructions_player.play()
 
     def toggle_mute(self) -> None:
         self._muted = not self._muted
@@ -475,12 +481,16 @@ class ReplayScheduler(Scheduler):
     def _prompt_player(self) -> Any:
         return getattr(self.plugins["communications"], "player", None) if "communications" in self.plugins else None
 
+    def _instruction_player(self) -> Any:
+        return getattr(self.plugins.get("instructions"), "_audio_player", None)
+
     def _enforce_mute(self) -> None:
-        player: Any = self._prompt_player()
-        if player is not None:
-            # The sound follows the replay speed (it only accompanies the prompt, which ends at its logged time)
+        for name, player in (("communications", self._prompt_player()), ("instructions", self._instruction_player())):
+            if player is None:
+                continue
+            # Sounds follow the replay speed and are muted when their task is hidden.
             speed: int = self.clock.get_speed()
-            hidden: bool = not self.plugins["communications"].is_visible()  # A hidden task is not heard either
+            hidden: bool = not self.plugins[name].is_visible()
             silent: bool = self._muted or speed > MAX_AUDIO_SPEED or self.clock.isFastForward or hidden
             player.volume = 0.0 if silent else 1.0
             player.pitch = min(speed, MAX_AUDIO_SPEED)
@@ -592,6 +602,9 @@ class ReplayScheduler(Scheduler):
         if self._click_marker is not None:
             self._click_marker.visible = False
             self._click_marker = None
+        instructions_player: Any = self._instruction_player()
+        if instructions_player is not None:
+            instructions_player.delete()
         # The plugins of the previous run are discarded: they must leave nothing on screen (e.g. the background
         # bands hidden by a questionnaire) nor a prompt playing
         for plugin in self.plugins.values():

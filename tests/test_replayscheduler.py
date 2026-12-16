@@ -697,6 +697,29 @@ class TestMute:
         rs._enforce_mute()
 
 
+def test_instruction_recording_follows_replay_controls():
+    player = MagicMock(source="sound", volume=0.0)
+    instructions = MagicMock(_audio_player=player)
+    rs = _make_replay(_muted=True, playpause=MagicMock(), mute_button=MagicMock())
+    rs.plugins = {"instructions": instructions}
+
+    rs._enforce_mute()
+    assert player.volume == 0.0
+    rs.toggle_mute()
+    assert player.volume == 1.0
+    rs.pause_playback()
+    player.pause.assert_called_once()
+    rs.resume_playback()
+    player.play.assert_called_once()
+
+    rs.clock.isFastForward = True
+    rs._enforce_mute()
+    assert player.volume == 0.0
+    player.source = None
+    rs.resume_playback()
+    player.play.assert_called_once()
+
+
 class TestPromptAudio:
     """The sound of a prompt follows the replay: its speed (up to MAX_AUDIO_SPEED), its pauses, its seeks."""
 
@@ -907,10 +930,11 @@ class TestRestartScenario:
         questionnaire = MagicMock(visible=True, alive=True)
         communications = MagicMock(visible=False, alive=True)
         player = communications.player
+        instructions = MagicMock(visible=True)
         pointer = MagicMock(visible=True)
         rs = _make_replay(
             scenario=MagicMock(),
-            plugins={"genericscales": questionnaire, "communications": communications},
+            plugins={"genericscales": questionnaire, "communications": communications, "instructions": instructions},
             _pointer_marker=pointer,
             replay_reticle=MagicMock(),
             _click_marker=None,
@@ -919,7 +943,8 @@ class TestRestartScenario:
 
         rs.restart_scenario()
 
-        questionnaire.hide.assert_called_once()  # A fullscreen plugin shows the background bands again
+        questionnaire.hide.assert_called_once()
+        instructions._audio_player.delete.assert_called_once()  # A fullscreen plugin shows the background bands again
         communications.hide.assert_not_called()
         player.delete.assert_called_once()
         assert pointer.visible is False
