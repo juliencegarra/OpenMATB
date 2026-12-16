@@ -943,8 +943,8 @@ class TestRestartScenario:
 
         rs.restart_scenario()
 
-        questionnaire.hide.assert_called_once()
-        instructions._audio_player.delete.assert_called_once()  # A fullscreen plugin shows the background bands again
+        questionnaire.hide.assert_called_once()  # A fullscreen plugin shows the background bands again
+        instructions._audio_player.delete.assert_called_once()  # The recording of the instructions is stopped
         communications.hide.assert_not_called()
         player.delete.assert_called_once()
         assert pointer.visible is False

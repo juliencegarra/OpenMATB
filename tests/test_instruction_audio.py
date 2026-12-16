@@ -139,3 +139,34 @@ def test_instruction_audio_remains_available_in_replay(tmp_path, monkeypatch, mo
         load.assert_called_once_with(tmp_path / "audio.wav")
         assert sequence.return_value.volume == 0
         sequence.return_value.play.assert_called_once()
+
+
+@pytest.mark.parametrize("ended", (False, True))
+def test_instruction_audio_never_started_is_logged_as_not_played(tmp_path, monkeypatch, mock_logger, ended):
+    # Browser: the recording was still decoding when the instructions closed, or its decoding timed out
+    monkeypatch.setitem(instructions.P, "INSTRUCTIONS", tmp_path)
+    monkeypatch.setattr(instructions, "HEADLESS_MODE", False)
+    monkeypatch.setattr(instructions, "REPLAY_MODE", False)
+    player = MagicMock(source="wave")  # Its play() never calls on_start
+    monkeypatch.setattr(instructions, "SequencePlayer", MagicMock(return_value=player))
+    (tmp_path / "prompt.txt").write_text("Text", encoding="utf-8")
+    plugin = instructions.Instructions()
+    plugin.parameters.update(filename="prompt.txt", audiofilename="audio.wav")
+    plugin.alive = True
+    plugin.paused = False
+
+    with patch.object(AbstractPlugin, "create_widgets"), patch.object(instructions, "load_sound"):
+        plugin.create_widgets()
+        plugin.current_slide = "Text"
+        with patch.object(instructions.BlockingPlugin, "update"):
+            plugin.update(0)
+            player.play.assert_called_once()
+            if ended:
+                player.source = None
+                plugin.update(0)
+            else:
+                plugin._finish_audio()
+
+    actual = [entry.args for entry in mock_logger.log_performance.call_args_list if entry.args[1].startswith("audio_")]
+    assert actual == [("instructions", "audio_not_played", "audio.wav")]
+    player.delete.assert_called_once()

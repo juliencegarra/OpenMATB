@@ -78,9 +78,12 @@ class Instructions(BlockingPlugin):
 
     def _finish_audio(self) -> None:
         if self._audio_player is not None:
-            if self._audio_player.source is not None:
+            if not self._audio_started:
+                # Browser: stopped while it was decoding, or its decoding timed out (played silent at most)
+                self.log_performance("audio_not_played", self._audio_filename)
+            elif self._audio_player.source is not None:
                 self.log_performance("audio_interrupted", self._audio_filename)
-            elif self._audio_started:
+            else:
                 self.log_performance("audio_ended", self._audio_filename)
             self._delete_audio()
 
