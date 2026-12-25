@@ -103,6 +103,13 @@ class Sysmon(AbstractPlugin):
         self.automode_position: tuple[float, float] = (0.5, 0.05)
         self.scale_zones: dict[int, list[int]] = {1: list(range(3)), 0: list(range(3, 8)), -1: list(range(8, 11))}
 
+    def set_parameter(self, keys_str: str, value: Any) -> dict[str, Any]:
+        dic: dict[str, Any] = super().set_parameter(keys_str, value)
+        # A light shows its default state (the opposite one on failure), also before its first failure
+        if keys_str.startswith("lights-") and keys_str.endswith("-default"):
+            dic["on"] = (value == "on") != dic["_onfailure"]
+        return dic
+
     def get_response_timers(self) -> list[float]:
         return [self._response_elapsed_ms(g["_response_start"]) for g in self.get_all_gauges()]
 

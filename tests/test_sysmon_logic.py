@@ -6,6 +6,8 @@ stop_failure, etc.) using object.__new__() to bypass __init__.
 
 from unittest.mock import MagicMock
 
+import pytest
+
 from core.constants import COLORS as C
 from plugins.sysmon import Sysmon
 
@@ -189,6 +191,25 @@ class TestStartFailure:
         s.start_failure(light)
         assert light["on"] is True
         assert light["_onfailure"] is True
+
+    @pytest.mark.parametrize("number, default", [("1", "off"), ("2", "on")])
+    def test_failure_is_visible_with_a_default_set_by_the_scenario(self, number, default):
+        """lights-N-default: the light shows this state, and the opposite one on failure."""
+        s = _make_sysmon()
+        s.set_parameter(f"lights-{number}-default", default)
+        light = s.parameters["lights"][number]
+        assert light["on"] is (default == "on")
+
+        s.start_failure(light)
+        assert light["on"] is (default != "on")
+
+    @pytest.mark.parametrize("default", ["on", "off"])
+    def test_failure_stays_visible_with_a_default_set_during_it(self, default):
+        s = _make_sysmon()
+        light = s.parameters["lights"]["1"]
+        s.start_failure(light)
+        s.set_parameter("lights-1-default", default)
+        assert light["on"] is (default != "on")
 
     def test_scale_failure_sets_zone(self):
         """Scale failure with side=1 sets _zone to 1."""
