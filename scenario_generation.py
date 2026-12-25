@@ -121,7 +121,8 @@ def choices(l: list[str], k: int, randomize: bool) -> list[str]:
 
 
 def read_custom_scenario_lines(path: Path) -> list[str]:
-    with open(str(path), "r", encoding="utf-8") as custom_f:
+    # utf-8-sig, as the scenarios: Windows Notepad may save the file with a byte order mark
+    with open(str(path), "r", encoding="utf-8-sig") as custom_f:
         return custom_f.read().splitlines()
 
 

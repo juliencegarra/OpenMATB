@@ -650,6 +650,19 @@ class TestCustomScenario:
         generate_scenario(config, {"sysmon": sysmon})
         sysmon.set_parameter.assert_called_once_with("alerttimeout", 5000)
 
+    @pytest.mark.parametrize("first_line", ["# Comment\n", ""])
+    def test_custom_file_with_byte_order_mark(self, tmp_path, first_line):
+        custom = tmp_path / "custom_generator.txt"
+        custom.write_text(first_line + "0:00:00;sysmon;alerttimeout;5000\n", encoding="utf-8-sig")
+        sysmon = MagicMock()
+        sysmon.validation_dict = {"alerttimeout": validation.is_positive_integer}
+        config = ScenarioConfig(scenario_name="bom", custom_scenario_path=custom)
+        lines = generate_scenario(config, {"sysmon": sysmon})
+        sysmon.set_parameter.assert_called_once_with("alerttimeout", 5000)
+        with patch.dict("scenario_generation.PATHS", {"SCENARIOS": tmp_path}):
+            path = write_scenario_file(lines, config)
+        assert "\ufeff" not in path.read_text(encoding="utf-8")
+
     def test_custom_numeric_parameters_are_converted(self, tmp_path, mock_logger):
         """The values of the custom file are validated as in a scenario: the generation computes with them
         (a string raised a TypeError, e.g. alerttimeout / 1000)."""
