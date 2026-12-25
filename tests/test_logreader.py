@@ -86,6 +86,12 @@ class TestSessionEventToStr:
         result = lr.session_event_to_str(row)
         assert result == "0:02:30;resman;pump-1-state;on"
 
+    def test_cleared_recording_is_replayed_as_none(self):
+        """instructions;audiofilename;none is logged with an empty value: the replay must validate it again."""
+        lr = _make_logreader()
+        row = {"scenario_time": "0.0", "module": "instructions", "address": "audiofilename", "value": ""}
+        assert lr.session_event_to_str(row) == "0:00:00;instructions;audiofilename;none"
+
     def test_list_value_is_replayed_as_in_a_scenario(self):
         """A validated list value was logged as a Python list: the replay must validate it again."""
         lr = _make_logreader()

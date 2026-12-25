@@ -429,7 +429,10 @@ class LogReader:
         if event_row["address"] == "self":
             command: str = event_row["value"]
         else:
-            command = ";".join([event_row["address"], self._scenario_value(event_row["value"])])
+            value: str = self._scenario_value(event_row["value"])
+            if event_row["address"] == "audiofilename" and value == "":  # "none" is logged as an empty value
+                value = "none"
+            command = ";".join([event_row["address"], value])
 
         event: Event = Event(self.line_n, time_sec, plugin, command)
         self.line_n += 1
