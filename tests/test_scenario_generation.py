@@ -705,3 +705,13 @@ class TestWholeSecondEvents:
                 ]
                 assert len(written) == 5
                 assert all(b - a >= 11 for a, b in zip(written, written[1:])), written
+
+    @pytest.mark.parametrize(
+        "plugin, command, block_sec, load, expected",
+        [("communications", "radioprompt", 140, 0.7, 7), ("sysmon", "lights", 110, 0.7, 7)],
+    )
+    def test_event_count_is_not_truncated(self, plugin, command, block_sec, load, expected):
+        """0.7 of ten events was 6.999999999999999, written as six."""
+        config = ScenarioConfig(blocks=[BlockConfig(block_sec, {plugin: load})])
+        lines = generate_scenario(config, TestGenerateScenario._make_full_plugins(None))
+        assert sum(e.command[0].startswith(command) for e in get_events_from_scenario(lines)) == expected

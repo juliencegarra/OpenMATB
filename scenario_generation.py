@@ -269,7 +269,8 @@ def add_scenario_phase(
             failure_duration_sec: int = event_duration_sec(alerttimeout / 1000, config.events_refractory_duration)
             single_failure_ratio: float = failure_duration_sec / block_duration_sec
             max_events_N: int = int(1 / single_failure_ratio)
-            difficulty_events_N: int = int(difficulty / single_failure_ratio)
+            # Rounded: 0.7 / 0.1 is 6.999999999999999 (one event less than the load asks for)
+            difficulty_events_N: int = int(round(difficulty / single_failure_ratio, 6))
             events_N: int = min(max_events_N, difficulty_events_N)
 
             # Light events
@@ -303,7 +304,7 @@ def add_scenario_phase(
             communication_ratio: float = difficulty
             single_event_ratio: float = single_duration_sec / block_duration_sec
             max_event_num: int = int(block_duration_sec / single_duration_sec)
-            current_event_num: int = int(communication_ratio / single_event_ratio)
+            current_event_num: int = int(round(communication_ratio / single_event_ratio, 6))
             event_num: int = min(max_event_num, current_event_num)
 
             n_ratio, d_ratio = reduce(config.communications_target_ratio * 100, 100)
