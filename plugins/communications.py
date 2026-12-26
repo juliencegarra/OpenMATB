@@ -198,7 +198,12 @@ class Communications(AbstractPlugin):
         if "othercallsign" in self._scenario_callsigns:
             return
         self.parameters["othercallsign"] = list()
-        for _i in range(self.parameters["othercallsignnumber"]):
+        self.update_other_callsigns()
+
+    def update_other_callsigns(self) -> None:
+        """Bring the distracting callsigns to othercallsignnumber: those already drawn are kept, up to this number."""
+        del self.parameters["othercallsign"][self.parameters["othercallsignnumber"] :]
+        for _i in range(len(self.parameters["othercallsign"]), self.parameters["othercallsignnumber"]):
             this_callsign: str = self.get_callsign()
             while this_callsign in [self.parameters["owncallsign"]] + self.parameters["othercallsign"]:
                 this_callsign = self.get_callsign()
@@ -491,6 +496,8 @@ class Communications(AbstractPlugin):
         if self.parameters["callsignregex"] != self.old_regex:
             self.regenerate_callsigns()
             self.old_regex = str(self.parameters["callsignregex"])
+        elif "othercallsign" not in self._scenario_callsigns:  # A new othercallsignnumber alone
+            self.update_other_callsigns()
 
         self.set_sample_sounds()  # Check if sounds path has been renewed
 

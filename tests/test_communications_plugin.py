@@ -484,6 +484,23 @@ class TestComputeNextPluginState:
             comms.compute_next_plugin_state()
         assert comms.parameters["othercallsign"] == ["CD23", "EF45", "GH67", "IJ89", "KL01"]
 
+    @pytest.mark.parametrize("number, drawn", [(2, []), (5, []), (7, ["AB01", "CD23"])])
+    def test_new_number_of_other_callsigns_without_a_new_regex(self, comms, number, drawn):
+        """0:00:00;communications;othercallsignnumber;2: the five callsigns drawn by the constructor were kept."""
+        own, others = comms.parameters["owncallsign"], list(comms.parameters["othercallsign"])
+        comms.set_parameter("othercallsignnumber", number)
+        comms.letters, comms.digits = ascii_uppercase, digits
+        with patch("plugins.communications.xeger", side_effect=drawn):
+            comms.compute_next_plugin_state()
+        assert comms.parameters["owncallsign"] == own
+        assert comms.parameters["othercallsign"] == (others + drawn)[:number]
+
+    def test_new_number_keeps_the_other_callsigns_of_the_scenario(self, comms):
+        comms.set_parameter("othercallsign", ["CD34", "EF56"])
+        comms.set_parameter("othercallsignnumber", 1)
+        comms.compute_next_plugin_state()
+        assert comms.parameters["othercallsign"] == ["CD34", "EF56"]
+
     def test_keys_tune_only_when_allowed(self, comms):
         comms.modulate_frequency = MagicMock()
         comms.can_receive_keys = False
